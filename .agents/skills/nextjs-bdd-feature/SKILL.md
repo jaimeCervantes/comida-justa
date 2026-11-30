@@ -67,9 +67,46 @@ branch) directly.
   project `bot-whatsapp`. Do not generate or run Drizzle migrations from this web repo; only update
   the Drizzle schema mirror after the real migration exists there.
 
+## Tamaño del cambio (clasifica antes de empezar)
+
+El proceso se ajusta al tamaño del cambio, no al revés. Antes del paso 0, mide el pedido con las
+tres señales de la tabla, quédate con el nivel **más alto** que alcance cualquiera de ellas y dilo
+en una línea («Tamaño: small — un componente, sin contrato nuevo») para que el usuario pueda
+corregirlo.
+
+| Tamaño   | Archivos                           | Dependencia o contrato nuevo                               | Ambigüedad                  |
+| -------- | ---------------------------------- | ---------------------------------------------------------- | --------------------------- |
+| trivial  | 1, pocas líneas                    | ninguno                                                    | ninguna: el cambio es obvio |
+| small    | 1–2, o una función                 | ninguno                                                    | se aclara leyendo el código |
+| standard | 3–5, quizá un módulo interno nuevo | a lo más uno interno                                       | una decisión real que tomar |
+| large    | muchos, o transversal              | dependencia externa, contrato público o espejo del esquema | varias preguntas abiertas   |
+
+Qué corre en cada uno:
+
+- **trivial:** puerta en un mensaje, arreglo, validación y commit. Sin roadmap, sin `.feature` y sin
+  bitácora: el mensaje del commit lleva el porqué.
+- **small:** puerta en un mensaje, test primero y validación. Sin roadmap; si cambia un
+  comportamiento e2e, se actualiza el `.feature` que ya existe, y va una entrada corta en la
+  bitácora del área si la hay.
+- **standard:** el flujo completo: puerta, roadmap con el `.feature` y slices.
+- **large:** el flujo completo y, antes del reporte de cada slice, las revisiones
+  `review-silent-failures` y `review-behavior-coverage` sobre su diff.
+
+En cualquier tamaño:
+
+- **Desempate:** si el cambio toca autenticación o permisos, entrada del usuario, consultas o el
+  espejo del esquema, pagos, APIs externas o secretos, es **al menos standard**, aunque sea un solo
+  archivo.
+- **La puerta de alineación no desaparece en ningún tamaño.** En trivial y small se resuelve en un
+  solo mensaje (Problema, Ahorro y Para qué inferidos, más la rebanada) y sigue esperando el sí.
+- **Las revisiones de large van con contexto limpio:** en Claude Code, cada una en un subagente al
+  que le pasas el diff; en Codex, aplícalas tú al diff. Arregla en la misma corrida los hallazgos
+  críticos e importantes; lo que quede va al reporte y a la bitácora como deuda con nombre.
+  Cualquiera puede pedirlas en otro tamaño.
+
 ## Workflow steps
 
-0. Alignment gate (mandatory, no exceptions):
+0. Alignment gate (mandatory, no exceptions; its form depends on the size — see «Tamaño del cambio»):
    1. Ask the user for:
       - **The Problem:** What real friction exists?
       - **The Savings:** What do we save? (time, money, frustration, risk, operational load)
@@ -89,7 +126,7 @@ branch) directly.
    - `src/infra/`
    - `src/app/` (routes, Server/Client Components, Route Handlers/Server Actions) — the only place this scenario becomes visible to a user.
 6. If new dependencies are genuinely needed, add them. Prefer existing libraries already in `package.json` over new ones that overlap.
-7. Run validations: `pnpm run test:run`, `pnpm run typecheck`, `pnpm run lint`, and the scoped Playwright per `AGENTS.md` → «Corridas de e2e».
+7. Run validations: `pnpm run test:run`, `pnpm run typecheck`, `pnpm run lint`, and the scoped Playwright per `AGENTS.md` → «Corridas de e2e». If the size is large, also the two reviews (see «Tamaño del cambio»).
 8. In the final response, include the exact validation commands you ran (or that the user should run if blocked), and how to see the slice working (route, seeded data or screenshot), closing with «¿esto es lo que esperabas?». It is a functional checkpoint, not a gate.
 9. Suggest the next scenario instead of forcing an artificial loop.
 10. After each slice, append an entry to the matching bitacora under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only): objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations, follow-ups, la deuda técnica que se deja (con nombre) y la señal de valor (qué dato real confirmaría que el slice sirvió, y si ya se tiene). **Every entry MUST end with a `Recap` (one-paragraph current state) and `Próximos pasos (opciones)` (concrete next choices + any actions pending on the user).** Mandatory for every slice. See "Autonomous delivery mode" and "Documentation organization" in `AGENTS.md` for the full flow.

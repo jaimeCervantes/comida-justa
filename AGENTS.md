@@ -46,6 +46,11 @@ Deliver features end-to-end without stopping for per-step validation. This is th
 - **The ONLY approval checkpoints, in order:**
   1. The **alignment gate** (Problem / Savings / Why + agreed model + smallest-slice agreement).
   2. The **slice roadmap + the `.feature` with its scenarios** — one combined review before coding starts.
+- **El tamaño del cambio decide cuánto proceso corre** (trivial, small, standard o large; ver
+  «Tamaño del cambio» en `nextjs-bdd-feature`). Un cambio trivial no lleva roadmap ni `.feature`; uno
+  large suma dos revisiones con contexto limpio antes del reporte. La puerta de alineación no
+  desaparece en ningún tamaño: en trivial y small se resuelve en un solo mensaje, y la del roadmap
+  con el `.feature` existe desde standard.
 - **After checkpoint 2 is approved, do NOT ask for validation or authorization for anything else.** Writing/editing any files (new modules, refactors, the Drizzle schema mirror), running tests/lint/typecheck, generating fixtures — just do it and run to completion. When the slice is green, **report** the outcome (with numbers) — that is a report, not a gate; do not wait for approval.
   - **El reporte es un checkpoint funcional:** dice cómo ver el slice funcionando (ruta, datos
     sembrados o captura) y cierra con la pregunta explícita «¿esto es lo que esperabas?». No
