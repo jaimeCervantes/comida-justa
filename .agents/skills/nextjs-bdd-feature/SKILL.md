@@ -107,13 +107,18 @@ En cualquier tamaño:
 ## Workflow steps
 
 0. Alignment gate (mandatory, no exceptions; its form depends on the size — see «Tamaño del cambio»):
-   1. Ask the user for:
+   1. Read the repo before asking. Lo técnico (qué existe, qué rutas, qué esquema, qué pruebas)
+      se averigua, no se pregunta. Lo que solo el usuario sabe (reglas de negocio, prioridades,
+      para quién es, qué se cobra) no se deduce del código: si lo propones, márcalo como
+      **supuesto** para que lo confirme. El código dice cómo se comporta hoy el sistema, no lo que
+      el negocio necesita.
+   2. Ask the user for:
       - **The Problem:** What real friction exists?
       - **The Savings:** What do we save? (time, money, frustration, risk, operational load)
       - **The Why:** How does it connect to the bigger goal? Purpose and direction
-   2. Propose the smallest valuable behavior slice based on the request.
-   3. Ask for explicit agreement before writing any feature code/tests.
-   4. If agreement is missing, stop and wait. Do not scaffold or implement.
+   3. Propose the smallest valuable behavior slice based on the request.
+   4. Ask for explicit agreement before writing any feature code/tests.
+   5. If agreement is missing, stop and wait. Do not scaffold or implement.
 1. Ask clarifying questions only if a real blocker prevents implementation. Maximum: three concise questions.
 2. Create or update one Gherkin spec in `src/e2e/<feature_area>/<scenario>.feature` for scenarios that are genuinely end-to-end (cross-route navigation, form submission, API round-trip). Skip the `.feature` file for pure unit-level bug fixes with no observable end-to-end behavior change; state explicitly why it was skipped.
 3. Choose one priority scenario that can be implemented end-to-end in a small slice: un día de trabajo y ~150 líneas de diff de producción como mucho. Si no cabe, pártelo antes de escribir tests.
@@ -198,6 +203,10 @@ Scenario Outline: The label follows the visitor's locale, never the database
   column that no step consumes is fine: it documents why each row exists.
 - **Use a data table in a `Then`** to desk-check stored state — field/value rows read better than a
   chain of `And the X is Y`.
+- **Escribe el efecto prohibido cuando el daño importa.** Si romper el escenario puede enseñar datos
+  de otra tienda, cobrar dos veces o publicar sin confirmar, el escenario lleva un `But` negativo
+  explícito y la spec lo asegura. Ya es práctica del repo: `But no me ofrece además "marcar agotado"`
+  en `src/e2e/inventory/inventario.feature`. No lo añadas por costumbre a cada escenario.
 - **Tag every scenario by slice** (`@slice-1`, `@slice-2`, …). Scenarios of slices not built yet carry
   `@future` so they neither run in CI nor block. Only the current slice's scenarios are detailed and
   wired to executable tests; future slices stay coarse — do not add detail you will rewrite once the

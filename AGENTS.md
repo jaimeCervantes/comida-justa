@@ -27,6 +27,9 @@ This repository is a Next.js full-stack application. Keep instructions here focu
   - `Problem`: real friction being solved.
   - `Savings`: expected savings (time, money, frustration, risk, operational load).
   - `Why`: connection to the broader goal.
+- Antes de preguntar, averigua en el repo lo técnico. Lo que solo el usuario sabe (reglas de
+  negocio, prioridades, para quién es) no se deduce del código: si lo propones, va marcado como
+  **supuesto** para que lo confirme.
 - Propose the smallest valuable first slice and ask for explicit approval.
 - Do not write feature code/tests until the user approves that first slice.
 
