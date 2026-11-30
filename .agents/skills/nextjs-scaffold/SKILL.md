@@ -13,7 +13,8 @@ Use this skill for setup work, not feature delivery.
 2. Detect current dependency tooling (`pnpm`, `npm`, `yarn`) and preserve working conventions that are already consistent.
 3. Validate Node.js availability (`node --version`) and the package manager.
 4. If `git` is missing, install it first. If the project is not a git repository, initialize it (`git init -b main`).
-5. Create or repair the structure under `src/`, plus `features/` and `tests/`.
+5. Create or repair the structure under `src/`; e2e scenarios and specs live in `src/e2e/`, not in
+   extra root folders.
 6. Create foundational files only when missing or clearly broken:
    - `.gitignore`
    - `.dockerignore`
@@ -30,7 +31,10 @@ Use this skill for setup work, not feature delivery.
 
 ## Blocker handling
 
-If a blocker appears (permissions, missing tooling, network restrictions, failed installs, or unclear scope), explicitly ask whether to continue by resolving the blocker now or stop and leave the task paused. Do not silently skip blocked steps.
+Follow `AGENTS.md` → "Autonomous delivery mode": decide routine blockers (permissions, missing
+tooling, network restrictions, failed installs, scope that is unclear but decidable) yourself and
+note them in the report; stop and ask only for what that section calls grave (irreversible). Never
+skip a blocked step silently: if something stayed undone, the report says so.
 
 ## Required structure
 
@@ -39,30 +43,30 @@ Use this layout unless the existing repository already has a clearly established
 ```text
 src/
   app/
+    [locale]/            # localized routes (next-intl)
     api/
-    (routes)/
     layout.tsx
-    page.tsx
-  components/
-    ui/
+    not-found.tsx        # the one page outside [locale]
   domain/
-    models/
-    services/
-    errors.ts
-    ports.ts
+    <module>/            # entities, errors.ts, ports.ts, colocated tests
   use_cases/
   infra/
-    db/
-    clients/
-features/
-tests/
+    dataAccess/          # data adapters; Drizzle schema mirror in db/schema/
+    UI/                  # hooks, labels, mappers, metadata, stories (no components)
+  presentation/
+    design_system/       # reusable, no app knowledge
+    <concern>/           # app components shared by several routes
+  i18n/                  # routing, navigation, messages/<locale>.json
+  e2e/
+    <area>/              # .feature + *.spec.ts
+    testUtils/
 ```
 
 ## Scaffolding rules
 
 - `src/domain/` stays framework-free. Use standard TypeScript interfaces, types, and classes only. No React.
 - Do not place Zod schemas in `src/domain/` if they are strictly for HTTP validation; keep those bounded to the app routing layer.
-- Keep database models (Prisma schema, Drizzle schema) and DB clients in `src/infra/db/`.
+- Keep database models (Drizzle schema) and DB clients in `src/infra/dataAccess/db/`.
 - Separate production and development dependencies in `package.json`.
 
 ## Foundation file defaults

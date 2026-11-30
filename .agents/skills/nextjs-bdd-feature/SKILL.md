@@ -29,8 +29,8 @@ Use this skill for behavior changes. Start from a small scenario, then tests, th
 > invalidates the agreed model/scope. Everything else — routine blockers, tooling hiccups, "which
 > option" choices — you decide yourself and note in the report.
 >
-> Steps 6–7 and the "Artifact checkpoint gate (mandatory)" section below apply ONLY when the user
-> explicitly asks for step-by-step mode. This repo uses **pnpm**.
+> If the user asks for «modo paso a paso» / «pregúntame en cada paso», add the gates in
+> «Modo paso a paso» at the end of this skill, for that task only. This repo uses **pnpm**.
 
 ## Branching (mandatory)
 
@@ -66,6 +66,8 @@ branch) directly.
   project `bot-whatsapp`. Do not generate or run Drizzle migrations from this web repo; only update
   the Drizzle schema mirror after the real migration exists there.
 
+## Workflow steps
+
 0. Alignment gate (mandatory, no exceptions):
    1. Ask the user for:
       - **The Problem:** What real friction exists?
@@ -75,28 +77,21 @@ branch) directly.
    3. Ask for explicit agreement before writing any feature code/tests.
    4. If agreement is missing, stop and wait. Do not scaffold or implement.
 1. Ask clarifying questions only if a real blocker prevents implementation. Maximum: three concise questions.
-2. Before writing the first test under this skill, tell the user that adding **Vitest** (unit/component) and, if the scenario is a genuine end-to-end/browser flow, **Playwright** (e2e) is required, and get explicit approval as its own checkpoint before installing anything. Once approved, do it once — do not re-ask on every later feature.
-3. Before any step that will create or modify repository artifacts, tell the user what files or generated artifacts will be affected.
-4. Create or update one Gherkin spec in `e2e/<feature_area>/<scenario>.feature` for scenarios that are genuinely end-to-end (cross-route navigation, form submission, API round-trip). Skip the `.feature` file for pure unit-level bug fixes with no observable end-to-end behavior change; state explicitly why it was skipped.
-5. Choose one priority scenario that can be implemented end-to-end in a small slice.
-6. After each step that creates or modifies artifacts, stop and report:
-   - the files or generated artifacts created or changed;
-   - the purpose of that step;
-   - what the user should validate next.
-7. Ask for explicit user acceptance before continuing to the next artifact-changing step. If acceptance is missing, wait.
-8. Add or update tests first (red), then implement (green):
+2. Create or update one Gherkin spec in `src/e2e/<feature_area>/<scenario>.feature` for scenarios that are genuinely end-to-end (cross-route navigation, form submission, API round-trip). Skip the `.feature` file for pure unit-level bug fixes with no observable end-to-end behavior change; state explicitly why it was skipped.
+3. Choose one priority scenario that can be implemented end-to-end in a small slice.
+4. Add or update tests first (red), then implement (green):
    - Unit tests for the new/changed `src/domain/`/`src/use_cases/` logic.
-   - A Playwright spec next to the `.feature` file that drives the same Given/When/Then steps end-to-end, when step 4 produced one.
-9. Implement from inner layers outward:
+   - A Playwright spec in the same `src/e2e/<feature_area>/` folder as the `.feature`, driving the same Given/When/Then steps end-to-end, when step 2 produced one.
+5. Implement from inner layers outward:
    - `src/domain/`
    - `src/use_cases/`
    - `src/infra/`
    - `src/app/` (routes, Server/Client Components, Route Handlers/Server Actions) — the only place this scenario becomes visible to a user.
-10. If new dependencies are genuinely needed, add them. Prefer existing libraries already in `package.json` over new ones that overlap.
-11. Run validations with the correct command or commands
-12. In the final response, include the exact validation commands you ran (or that the user should run if blocked).
-13. Suggest the next scenario instead of forcing an artificial loop.
-14. After each slice, append an entry to the matching bitacora under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only): objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations, follow-ups. **Every entry MUST end with a `Recap` (one-paragraph current state) and `Próximos pasos (opciones)` (concrete next choices + any actions pending on the user).** Mandatory for every slice. See "Autonomous delivery mode" and "Documentation organization" in `AGENTS.md` for the full flow.
+6. If new dependencies are genuinely needed, add them. Prefer existing libraries already in `package.json` over new ones that overlap.
+7. Run validations: `pnpm run test:run`, `pnpm run typecheck`, `pnpm run lint`, and the scoped Playwright per `AGENTS.md` → «Corridas de e2e».
+8. In the final response, include the exact validation commands you ran (or that the user should run if blocked).
+9. Suggest the next scenario instead of forcing an artificial loop.
+10. After each slice, append an entry to the matching bitacora under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only): objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations, follow-ups. **Every entry MUST end with a `Recap` (one-paragraph current state) and `Próximos pasos (opciones)` (concrete next choices + any actions pending on the user).** Mandatory for every slice. See "Autonomous delivery mode" and "Documentation organization" in `AGENTS.md` for the full flow.
 
 ## Documentation naming
 
@@ -106,25 +101,11 @@ branch) directly.
 
 ## Blocker handling
 
-> In autonomous mode (default), do NOT pause for routine blockers — decide with best judgment and
-> proceed. Only interrupt for a **truly irreversible** action (see the note at the top of "Default
-> workflow"); a test run or a reversible seed against the shared DB is not one. The line below applies
-> in step-by-step mode.
-
-If a blocker appears (permissions, missing tooling, network restrictions, failed tests/install, or unclear scope), explicitly ask whether to continue by resolving the blocker now or stop and leave the task paused.
-If the blocker is likely caused by sandbox restrictions or elevated permission needs, request explicit permission to run the required command with escalation and then retry the failed command.
-
-## Artifact checkpoint gate (step-by-step mode only)
-
-> Superseded by `AGENTS.md` → "Autonomous delivery mode" (the default): there, the only checkpoint is
-> the `.feature` + scenarios and nothing else is gated. The rules below apply ONLY when the user asked
-> for step-by-step / "pregúntame en cada paso".
-
-- Treat every repository-changing step as a checkpoint, including the one-time test-tooling bootstrap in step 2.
-- Show the concrete artifact list using repository paths whenever possible.
-- Ask the user to validate and explicitly accept that checkpoint before continuing.
-- Do not batch multiple artifact-changing steps into one approval unless the user explicitly asks for that.
-- If a step produces no repository artifact, no checkpoint is required for that step.
+Do not pause for routine blockers (permissions, missing tooling, network restrictions, failed
+tests or installs, scope that is unclear but decidable): decide with best judgment, proceed, and
+note the decision in the report. Interrupt only for a **truly irreversible** action (see "Default
+workflow"); a test run or a reversible seed against the shared DB is not one. When a command fails
+because of the sandbox, rerun it with escalation before diagnosing code.
 
 ## Gherkin rules
 
@@ -198,8 +179,8 @@ Do not skip this framing stage for end-to-end scenarios. If context is incomplet
   1. Unit tests for `src/domain/` and `src/use_cases/` logic (fast, isolated, with fakes/mocks for `src/infra/` ports).
   2. Component tests with Vitest + `@testing-library/react` for non-trivial Client Components.
   3. Behavior-level Playwright tests for the selected end-to-end scenario (validating the full flow from the `.feature` file).
-  4. Integration tests against real `src/infra/` wiring only if the behavior genuinely depends on it (e.g. the actual `mssql` query, a real SendGrid call stubbed at the HTTP boundary).
-- Colocate unit/component tests next to what they test (`entities.test.ts` beside `entities.ts`, `Component.test.tsx` beside `Component.tsx`); keep Playwright specs under `e2e/`.
+  4. Integration tests against real `src/infra/` wiring only if the behavior genuinely depends on it (e.g. the actual Drizzle query against Postgres, or `StripePaymentGateway` with Stripe stubbed at the HTTP boundary).
+- Colocate unit/component tests next to what they test (`entities.test.ts` beside `entities.ts`, `Component.test.tsx` beside `Component.tsx`); keep Playwright specs next to their `.feature` under `src/e2e/<feature_area>/`.
 - Mock outer layers (`src/infra/`, `next/navigation`, `next/headers`) when testing `src/domain/`/`src/use_cases/` logic — inner layers must never need a real DB/HTTP call to be unit-tested.
 - Keep test data minimal and focused on the scenario under implementation.
 - Do not overbuild multiple scenarios before the first one is green.
@@ -234,7 +215,7 @@ When closing the task, always surface the exact validation commands you ran, or 
 ## Implementation rules
 
 - Follow repository conventions before introducing new abstractions.
-- Keep `src/domain/` free of Next.js, React, and any ORM/DB client (`mssql`, etc.) — plain TypeScript only.
+- Keep `src/domain/` free of Next.js, React, and any ORM/DB client (Drizzle, `pg`, etc.) — plain TypeScript only.
 - `src/use_cases/` depends only on `src/domain/`; it must not import `src/infra/` or Next.js APIs directly — `src/app/` wires the concrete `src/infra/` adapter in.
 - Handle mutations via Next.js Route Handlers (`src/app/api/**/route.ts`, the established pattern in this repo) or Server Actions when that fits the flow better; either way, delegate the actual logic to `src/use_cases/`.
 - Default to Server Components; keep Client Components (`"use client"`) small and leaf-focused to minimize the client bundle.
@@ -302,7 +283,20 @@ You already know clean code, clean architecture, and component-driven design for
 - Do not turn every task into a multi-round ceremony; the alignment gate and checkpoints exist to protect scope, not to slow down small, well-understood changes.
 - Do not stop after writing the Gherkin spec if the task can be implemented now.
 - Do not let outer layers (`src/app/`, `src/infra/`) leak into inner layers (`src/domain/`, `src/use_cases/`).
-- Do not assume everything runs in the Node.js runtime; some Next.js Edge runtimes and Client Components have API limitations (no `mssql`, no Node-only SDKs in Client Components or Edge routes).
-- Do not jump into coding before problem framing and feature-scope agreement.
-- Do not start implementation without explicit user approval from the alignment gate.
-- Do not re-litigate the Vitest/Playwright bootstrap approval once it has already been granted once for this repository.
+- Do not assume everything runs in the Node.js runtime; some Next.js Edge runtimes and Client Components have API limitations (no `pg`/Drizzle, no Node-only SDKs in Client Components or Edge routes).
+- Do not jump into coding before the alignment gate and the `.feature` review are approved.
+
+## Modo paso a paso (solo si el usuario lo pide)
+
+Applies only when the user says «modo paso a paso» / «pregúntame en cada paso», and only for that
+task. It adds these gates on top of the workflow above:
+
+- Before any step that will create or modify repository artifacts, say which files or generated
+  artifacts it will affect, using repository paths.
+- After each such step, stop and report the files created or changed, the purpose of the step, and
+  what the user should validate next. Wait for explicit acceptance before the next
+  artifact-changing step.
+- Do not batch several artifact-changing steps into one approval unless the user asks for that. A
+  step that produces no repository artifact needs no checkpoint.
+- On a blocker, ask whether to resolve it now or leave the task paused; if it looks like a sandbox
+  restriction, ask for permission to rerun the command with escalation.

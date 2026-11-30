@@ -9,7 +9,7 @@ This repository is a Next.js full-stack application. Keep instructions here focu
 - `Skill("nextjs-scaffold")` — project initialization, boilerplate, repo restructure, dependencies, Docker, test setup.
 - `Skill("nextjs-bdd-feature")` — feature, bugfix, component change, endpoint change, use-case change, refactor with behavior impact.
 
-**Do NOT start implementation until the skill's context is loaded.** The skill enforces its own workflow (alignment gate, tests first, step-by-step acceptance). Without it, you are operating with incomplete instructions.
+**Do NOT start implementation until the skill's context is loaded.** The skill enforces its own workflow (alignment gate, `.feature` review, tests first). Without it, you are operating with incomplete instructions.
 
 ## Instruction mirrors (mandatory)
 
@@ -32,7 +32,7 @@ This repository is a Next.js full-stack application. Keep instructions here focu
 
 ## Autonomous delivery mode (default)
 
-Deliver features end-to-end without stopping for per-step validation. This is the default, and it **overrides** the per-step gates in `nextjs-bdd-feature`: workflow steps 6–7, the "Artifact checkpoint gate (mandatory)" section, and the ask-to-continue in "Blocker handling".
+Deliver features end-to-end without stopping for per-step validation. This is the default; the extra gates in the skill's «Modo paso a paso» section apply only when the user asks for them (see the last bullet).
 
 - Before the first slice, write a **slice roadmap** under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>.md`: the ordered slices, each slice's scope, and its acceptance criteria. This is the single review checkpoint that replaces per-step gates.
 - Write **all planned scenarios as Gherkin up front** for the roadmap review, but:
@@ -42,7 +42,7 @@ Deliver features end-to-end without stopping for per-step validation. This is th
 - **The ONLY approval checkpoints, in order:**
   1. The **alignment gate** (Problem / Savings / Why + agreed model + smallest-slice agreement).
   2. The **slice roadmap + the `.feature` with its scenarios** — one combined review before coding starts.
-- **After checkpoint 2 is approved, do NOT ask for validation or authorization for anything else.** Writing/editing any files (new modules, refactors, migrations-as-code), running tests/lint/typecheck, generating fixtures — just do it and run to completion. When the slice is green, **report** the outcome (with numbers) — that is a report, not a gate; do not wait for approval.
+- **After checkpoint 2 is approved, do NOT ask for validation or authorization for anything else.** Writing/editing any files (new modules, refactors, the Drizzle schema mirror), running tests/lint/typecheck, generating fixtures — just do it and run to completion. When the slice is green, **report** the outcome (with numbers) — that is a report, not a gate; do not wait for approval.
 - Between checkpoints, implement in a single run: tests first, then inner-to-outer layers, running `pnpm run test:run`, `pnpm run typecheck`, and `pnpm run lint` yourself.
 - **Corridas de e2e.** Corre tú mismo el Playwright acotado al área que tocaste
   (`pnpm exec playwright test src/e2e/<area>`), sin preguntar y aunque sea contra la base
@@ -64,7 +64,7 @@ Deliver features end-to-end without stopping for per-step validation. This is th
   - **Grave (stop and ask):** something **irreversible** — destroying or overwriting data that isn't yours (dropping/altering populated columns, `DELETE`/`UPDATE` over real user records, restoring a dump), a schema migration on the shared DB (`alembic upgrade`), `git push --force`, rotating/exposing secrets, publishing to an external service, or a discovery that invalidates the agreed model/scope.
   - **NOT grave (just do it and report):** running `test:run` or the feature-scoped Playwright e2e even against the shared DB, running seed/fixture scripts that are scoped and reversible, creating and deleting your own test/dummy records, and every routine blocker, tooling hiccup, unclear-but-decidable scope, or "which option" choice — pick the sensible default and note it in the report. Running the **complete** `test:e2e:run` suite is not on this list — it needs an explicit ask (see above).
   - When a run wrote to a shared resource, say so plainly in the report (what was written, how to undo it). The report replaces the question; do not ask permission first.
-- If the user says "modo paso a paso" / "pregúntame en cada paso", revert to the skill's per-step gate for that task.
+- If the user says "modo paso a paso" / "pregúntame en cada paso", apply the skill's «Modo paso a paso» section for that task.
 
 ## Commit authorship (mandatory)
 
@@ -109,8 +109,8 @@ Deliver features end-to-end without stopping for per-step validation. This is th
   la carpeta de su concern; si no encaja en ninguna, es señal de que falta nombrarlo.
 - `src/infra/UI/` ya **no** tiene componentes: solo quedan `hooks/`, `labels/`, `mappers/`,
   `metadata/` y `stories/`, que son adaptadores y datos, no interfaz. Keep UI dumb where possible.
-- `features/` stores Gherkin specifications (if using BDD for Next.js).
-- `e2e/` stores e2e testing with playwright.
+- `src/e2e/<area>/` holds each area's Gherkin `.feature` files and the Playwright specs that drive
+  them; shared e2e helpers live in `src/e2e/testUtils/`.
 - `MUST` not include `src` directory as module root in imports (use TS paths/aliases like `@/`).
 - `MUST` place components and unit tests in the same directory of production source code. Or use stories for UI components in `src/infra/UI/stories/`.
 
@@ -118,9 +118,10 @@ Deliver features end-to-end without stopping for per-step validation. This is th
 
 - Inner layers must not import outer layers.
 - `src/domain/` must not depend on Next.js, React, Prisma, typeORM or Drizzle.
-- Keep ports (interfaces) in `src/domain/ports.ts` unless the existing repo already uses a different consistent location.
+- Keep ports (interfaces) next to their domain module, in `src/domain/<module>/ports.ts` (e.g. `src/domain/cart/ports.ts`).
 - HTTP Schemas/Zod validators for endpoints belong in `src/app/api/...` or a dedicated `schemas/` folder.
-- Database access patterns belong in `src/infra/db/` only.
+- Database access patterns belong in `src/infra/dataAccess/` only; the Drizzle schema mirror lives in
+  `src/infra/dataAccess/db/schema/`.
 
 ## Reusability across verticals (mandatory)
 
