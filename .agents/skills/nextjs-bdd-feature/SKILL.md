@@ -20,60 +20,9 @@ Use this skill for behavior changes. Start from a small scenario, then tests, th
 > shared resource and how to undo it. A report is not a gate. **Never run the complete e2e suite
 > (`pnpm run test:e2e:run` with no path) unless the user explicitly asks for it.**
 >
-> **Antes de cualquier corrida de e2e, `rm -rf .next`.** Sin excepciones. Playwright levanta su
-> propio `next dev`, y una corrida anterior que se cortó deja artefactos generados a medio escribir.
-> Los dos síntomas ya vistos son imposibles de diagnosticar desde el error: `dev/types/validator.ts`
-> truncado, que tumba `pnpm typecheck` con errores de sintaxis **dentro de un archivo generado**, y
-> un `prerender-manifest.json` con basura al final, que hace que el servidor conteste 404 o 500 a
-> todo.
->
-> **Y su contrapartida: si el slice estrena una ruta, añádela a `src/e2e/testUtils/warmRoutes.ts`.**
-> Borrar `.next` arranca la corrida en frío, y Next dev compila cada ruta al pedirla: el primer
-> escenario que la visita paga esa compilación dentro del plazo de 5 s de un `toBeVisible`, no
-> dentro de los 90 s del escenario. El síntoma engaña —fallan escenarios **distintos** en cada
-> corrida, siempre en su primera interacción, y todos pasan en aislamiento— y se confunde con
-> intermitencia. Una acción de servidor es su propia unidad de compilación: una ruta con formularios
-> hay que calentarla aunque la página parezca barata.
->
-> **Si Playwright falla dentro del sandbox por red, DB o permisos, reintenta fuera del sandbox antes
-> de diagnosticar código.** Síntomas típicos: consultas con `EACCES`, `ETIMEDOUT`, `ECONNREFUSED`,
-> errores de adapter de NextAuth/session token causados por no poder leer la DB, o `next/font`
-> intentando bajar fuentes sin red. Deja que la corrida cierre y ejecute `afterEach`; si se queda
-> colgada, interrúmpela, confirma que no haya `next dev` escuchando en 3000, borra `.next` otra vez y
-> repite **el mismo Playwright scoped** con `sandbox_permissions: "require_escalated"` (idealmente
-> pidiendo una regla persistente para `node node_modules/@playwright/test/cli.js test` o
-> `pnpm exec playwright test`). Solo diagnostica la app si el fallo se reproduce fuera del sandbox.
->
-> **Playwright siempre en shards cuando pasen de ~20 escenarios.** Una corrida que se corta a la
-> mitad —por un tiempo de espera, por un `Ctrl+C`— deja sin ejecutar sus `afterEach`, y el residuo
-> en la base compartida hace fallar la corrida siguiente con errores que no tienen nada que ver
-> (404 en rutas que sí existen, tiendas duplicadas). Diagnosticarlo cuesta más que evitarlo.
->
-> **Cuenta antes de partir.** El número de tramos no es fijo: sale de dividir el total entre ~15.
->
-> ```sh
-> pnpm exec playwright test <rutas> --list          # → "Total: 79 tests in 16 files"
-> pnpm exec playwright test <rutas> --shard=1/5 --reporter=line
-> pnpm exec playwright test <rutas> --shard=2/5 --reporter=line   # …y así hasta 5/5
-> ```
->
-> Tres tramos bastaban con 73 escenarios y se pasaron con 79: cada tramo paga además ~40 s de
-> arranque del servidor, que no se reparten entre ellos.
->
-> **Borra `.next` antes de cada tramo.** Dos servidores de desarrollo consecutivos compartiendo esa
-> carpeta la dejan a medias, y el síntoma engaña: rutas que existen —`/cuenta`, `/u/<username>`,
-> `/tienda/<handle>`— empiezan a responder **404** cayendo al catch-all `[slug]`, y la prueba
-> informa «no encuentro tal elemento» cuando lo que pasa es que la página no se compiló. Se
-> diagnostica como un fallo del código y no lo es. Comprobado: el primer tramo tras limpiar pasa
-> siempre y el siguiente cae; limpiando antes de cada uno, 79/79.
->
-> Corolario: **no toques `.next` con el servidor de Playwright vivo**. Si hay que limpiarlo, entero
-> y entre corridas.
->
-> Se lanzan **uno detrás de otro, nunca en paralelo**: cada tramo levanta su propio servidor en el
-> mismo puerto. Si una corrida se corta igualmente, antes de repetir hay que (1) matar el `next dev`
-> huérfano que se quedó escuchando y (2) dejar que el barrido de `globalTeardown` limpie; un fallo
-> tras una corrida cortada es residuo hasta que se demuestre lo contrario.
+> **Corridas de e2e: sigue `AGENTS.md` → «Corridas de e2e».** El porqué y los síntomas de cada
+> regla (borrar `.next`, calentar rutas nuevas, el servidor del usuario en el 3000, shards, sandbox)
+> están en `docs/testing/001-2026-11-30-corridas-e2e.md`; no los repitas aquí.
 >
 > The single exception is a **truly irreversible** action: destroying or overwriting data that isn't
 > yours, a schema migration on the shared DB, `git push --force`, exposing secrets, or a discovery that
