@@ -35,6 +35,10 @@ This repository is a Next.js full-stack application. Keep instructions here focu
 Deliver features end-to-end without stopping for per-step validation. This is the default; the extra gates in the skill's «Modo paso a paso» section apply only when the user asks for them (see the last bullet).
 
 - Before the first slice, write a **slice roadmap** under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>.md`: the ordered slices, each slice's scope, and its acceptance criteria. This is the single review checkpoint that replaces per-step gates.
+  - **Cada slice cabe en un día de trabajo y su diff de producción ronda las 150 líneas como
+    mucho** (sin contar tests ni docs). Si no cabe, pártelo antes de empezar: «si algo no puede
+    partirse, probablemente tampoco puede sostenerse». Si de verdad no se puede partir, el roadmap
+    dice por qué.
 - Write **all planned scenarios as Gherkin up front** for the roadmap review, but:
   - Tag each scenario by slice (`@slice-1`, `@slice-2`, …) and mark not-yet-implemented ones `@future` so they do NOT run in CI or block.
   - Only the **current** slice's scenarios are detailed and wired to executable tests; future slices stay as skeletons (title + coarse Given/When/Then). Do not add fine detail you will likely rewrite once the current slice teaches you something.
@@ -43,6 +47,9 @@ Deliver features end-to-end without stopping for per-step validation. This is th
   1. The **alignment gate** (Problem / Savings / Why + agreed model + smallest-slice agreement).
   2. The **slice roadmap + the `.feature` with its scenarios** — one combined review before coding starts.
 - **After checkpoint 2 is approved, do NOT ask for validation or authorization for anything else.** Writing/editing any files (new modules, refactors, the Drizzle schema mirror), running tests/lint/typecheck, generating fixtures — just do it and run to completion. When the slice is green, **report** the outcome (with numbers) — that is a report, not a gate; do not wait for approval.
+  - **El reporte es un checkpoint funcional:** dice cómo ver el slice funcionando (ruta, datos
+    sembrados o captura) y cierra con la pregunta explícita «¿esto es lo que esperabas?». No
+    esperes la respuesta para cerrar el slice; la respuesta decide el siguiente.
 - Between checkpoints, implement in a single run: tests first, then inner-to-outer layers, running `pnpm run test:run`, `pnpm run typecheck`, and `pnpm run lint` yourself.
 - **Corridas de e2e.** Corre tú mismo el Playwright acotado al área que tocaste
   (`pnpm exec playwright test src/e2e/<area>`), sin preguntar y aunque sea contra la base
@@ -59,7 +66,7 @@ Deliver features end-to-end without stopping for per-step validation. This is th
   4. Con más de ~20 escenarios, shards de ~15, uno detrás de otro y nunca en paralelo.
   5. Un fallo de red, DB o permisos dentro del sandbox se repite fuera antes de diagnosticar la app;
      un fallo justo después de una corrida cortada es residuo hasta que se demuestre lo contrario.
-- After each slice, append an entry to the matching bitacora at `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only). Narrate the WHY, do not duplicate the diff (git log already has the what). Each entry: objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations from roadmap, follow-ups. **Every entry MUST end with two sections:** a **Recap** (one-paragraph current state) and **Próximos pasos (opciones)** — the concrete choices for what to do next, plus any actions pending on the user. This is mandatory for every slice, not optional.
+- After each slice, append an entry to the matching bitacora at `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only). Narrate the WHY, do not duplicate the diff (git log already has the what). Each entry: objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations from roadmap, follow-ups, **la deuda técnica que se deja, con nombre** (qué, dónde y por qué se aceptó), and the **señal de valor**: qué dato real (uso, pedidos, lo que diga quien lo usa) confirmaría que el slice sirvió, y si ya se tiene. El verde demuestra que funciona, no que sirva. **Every entry MUST end with two sections:** a **Recap** (one-paragraph current state) and **Próximos pasos (opciones)** — the concrete choices for what to do next, plus any actions pending on the user. This is mandatory for every slice, not optional.
 - **Interrupt mid-run ONLY for something very grave** — otherwise keep going and decide with best judgment, and run every command yourself until the slice is finished.
   - **Grave (stop and ask):** something **irreversible** — destroying or overwriting data that isn't yours (dropping/altering populated columns, `DELETE`/`UPDATE` over real user records, restoring a dump), a schema migration on the shared DB (`alembic upgrade`), `git push --force`, rotating/exposing secrets, publishing to an external service, or a discovery that invalidates the agreed model/scope.
   - **NOT grave (just do it and report):** running `test:run` or the feature-scoped Playwright e2e even against the shared DB, running seed/fixture scripts that are scoped and reversible, creating and deleting your own test/dummy records, and every routine blocker, tooling hiccup, unclear-but-decidable scope, or "which option" choice — pick the sensible default and note it in the report. Running the **complete** `test:e2e:run` suite is not on this list — it needs an explicit ask (see above).

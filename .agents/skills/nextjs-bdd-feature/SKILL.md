@@ -43,7 +43,8 @@ branch) directly.
 - If work has already started on `dev`, branch immediately: uncommitted changes follow you across
   `git checkout -b`, so nothing is lost.
 - Commit per zone or per slice, not in one gigantic commit. Push and open the PR only when the user
-  asks.
+  asks. Un slice es un commit que se revisa solo: si su diff de producción pasa de ~150 líneas, el
+  slice era demasiado grande (ver el roadmap en `AGENTS.md` → "Autonomous delivery mode").
 - If the slice/code was already tested and validated before committing, create the semantic commits
   with `--no-verify`. The relevant validation (`test:run`, `typecheck`, `lint`, and scoped e2e when
   applicable) must already be run and reported with numbers; do not rerun hooks only to write the
@@ -78,7 +79,7 @@ branch) directly.
    4. If agreement is missing, stop and wait. Do not scaffold or implement.
 1. Ask clarifying questions only if a real blocker prevents implementation. Maximum: three concise questions.
 2. Create or update one Gherkin spec in `src/e2e/<feature_area>/<scenario>.feature` for scenarios that are genuinely end-to-end (cross-route navigation, form submission, API round-trip). Skip the `.feature` file for pure unit-level bug fixes with no observable end-to-end behavior change; state explicitly why it was skipped.
-3. Choose one priority scenario that can be implemented end-to-end in a small slice.
+3. Choose one priority scenario that can be implemented end-to-end in a small slice: un día de trabajo y ~150 líneas de diff de producción como mucho. Si no cabe, pártelo antes de escribir tests.
 4. Add or update tests first (red), then implement (green):
    - Unit tests for the new/changed `src/domain/`/`src/use_cases/` logic.
    - A Playwright spec in the same `src/e2e/<feature_area>/` folder as the `.feature`, driving the same Given/When/Then steps end-to-end, when step 2 produced one.
@@ -89,9 +90,9 @@ branch) directly.
    - `src/app/` (routes, Server/Client Components, Route Handlers/Server Actions) — the only place this scenario becomes visible to a user.
 6. If new dependencies are genuinely needed, add them. Prefer existing libraries already in `package.json` over new ones that overlap.
 7. Run validations: `pnpm run test:run`, `pnpm run typecheck`, `pnpm run lint`, and the scoped Playwright per `AGENTS.md` → «Corridas de e2e».
-8. In the final response, include the exact validation commands you ran (or that the user should run if blocked).
+8. In the final response, include the exact validation commands you ran (or that the user should run if blocked), and how to see the slice working (route, seeded data or screenshot), closing with «¿esto es lo que esperabas?». It is a functional checkpoint, not a gate.
 9. Suggest the next scenario instead of forcing an artificial loop.
-10. After each slice, append an entry to the matching bitacora under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only): objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations, follow-ups. **Every entry MUST end with a `Recap` (one-paragraph current state) and `Próximos pasos (opciones)` (concrete next choices + any actions pending on the user).** Mandatory for every slice. See "Autonomous delivery mode" and "Documentation organization" in `AGENTS.md` for the full flow.
+10. After each slice, append an entry to the matching bitacora under `docs/features/<semantic-area>/<NNN>-<YYYY-MM-DD>-<feature>-bitacora.md` (append-only): objective, decisions + rationale, files touched (grouped), key commands, validation results (with numbers), deviations, follow-ups, la deuda técnica que se deja (con nombre) y la señal de valor (qué dato real confirmaría que el slice sirvió, y si ya se tiene). **Every entry MUST end with a `Recap` (one-paragraph current state) and `Próximos pasos (opciones)` (concrete next choices + any actions pending on the user).** Mandatory for every slice. See "Autonomous delivery mode" and "Documentation organization" in `AGENTS.md` for the full flow.
 
 ## Documentation naming
 
