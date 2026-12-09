@@ -71,6 +71,7 @@ export type AccountSectionKey =
   | "inventory"
   | "schedule"
   | "suppliers"
+  | "retailers"
   | "habits";
 
 function NavItem({
@@ -168,6 +169,13 @@ export default function AccountNav({
 
             <NavItem href="/cuenta/proveedores" active={active === "suppliers"}>
               {t("suppliers")}
+            </NavItem>
+
+            <NavItem
+              href="/cuenta/puntos-de-venta"
+              active={active === "retailers"}
+            >
+              {t("retailers")}
             </NavItem>
           </>
         ) : null}

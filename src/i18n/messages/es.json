@@ -981,6 +981,7 @@
     "report": "Reporte",
     "schedule": "Mi agenda",
     "suppliers": "Mis proveedores",
+    "retailers": "Mis puntos de venta",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
     "signOutShort": "Salir"
@@ -2324,6 +2325,26 @@
     "suppliersEmpty": "Todavía no le has pedido surtido a ninguna tienda.",
     "statusPending": "esperando respuesta",
     "statusAccepted": "te surte",
-    "statusRejected": "no aceptó"
+    "statusRejected": "no aceptó",
+    "retailersHeading": "Puntos de venta",
+    "retailersMetaDescription": "Las tiendas a las que surtes y las que te piden surtido.",
+    "retailersIntro": "Las tiendas que venden lo que tú surtes. Cuando una te pida surtido, aquí decides si aceptas.",
+    "retailersNeedsStore": "Para surtir a otras tiendas primero hace falta abrir la tuya.",
+    "requestsHeading": "Solicitudes",
+    "requestsEmpty": "No tienes solicitudes por contestar.",
+    "requestAsksYou": "te pide surtido",
+    "answerAccept": "Aceptar",
+    "answerReject": "No aceptar",
+    "answerAcceptLabel": "Aceptar surtir a {store}",
+    "answerRejectLabel": "No aceptar surtir a {store}",
+    "answeredAccepted": "Aceptaste. Ya aparece entre las tiendas que surtes.",
+    "answeredRejected": "No aceptaste. Esa tienda puede volver a pedírtelo.",
+    "answerRejectionNoStore": "necesitas una tienda para contestar solicitudes.",
+    "answerRejectionNotFound": "esa solicitud ya no existe.",
+    "answerRejectionOwnRequest": "no contestas una solicitud que mandaste tú.",
+    "answerRejectionAlreadyAnswered": "esa solicitud ya se contestó.",
+    "answerRejectionUnknownAnswer": "esa respuesta no existe.",
+    "retailersListHeading": "Tiendas que surtes",
+    "retailersEmpty": "Todavía no surtes a ninguna tienda."
   }
 }

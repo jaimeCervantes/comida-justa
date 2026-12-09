@@ -1,11 +1,14 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type {
   NamedSupplyStore,
+  RetailerEntry,
   SupplierEntry,
+  SupplyAnswerWrite,
   SupplyPair,
   SupplyRelationshipRepository,
   SupplyRequestWrite,
 } from "~/domain/supply/ports";
+import type { SupplyRelationship } from "~/domain/supply/supplyAnswer";
 import type {
   ExistingSupplyRelationship,
   SupplyStore,
@@ -120,6 +123,53 @@ export class PostgresSupplyRelationshipRepository
     return reopened.length > 0;
   }
 
+  async findRelationshipById(
+    relationshipId: string,
+  ): Promise<SupplyRelationship | null> {
+    if (!UUID_SHAPE.test(relationshipId)) return null;
+
+    const [relationship] = await db
+      .select({
+        id: supplyRelationships.id,
+        supplierId: supplyRelationships.supplierId,
+        retailerId: supplyRelationships.retailerId,
+        status: supplyRelationships.status,
+        initiatedBy: supplyRelationships.initiatedBy,
+      })
+      .from(supplyRelationships)
+      .where(eq(supplyRelationships.id, relationshipId))
+      .limit(1);
+
+    return relationship ?? null;
+  }
+
+  /**
+   * Contesta solo si la solicitud **sigue** siendo la que se leyó: pendiente y empezada por el mismo
+   * lado. Un doble clic, o la otra tienda volviéndola a mandar desde su lado, no se pisan.
+   */
+  async answerRequest(
+    relationship: Pick<SupplyRelationship, "id" | "initiatedBy">,
+    answer: SupplyAnswerWrite,
+  ): Promise<boolean> {
+    const answered = await db
+      .update(supplyRelationships)
+      .set({
+        status: answer.status,
+        decidedBy: answer.decidedBy,
+        decidedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(supplyRelationships.id, relationship.id),
+          eq(supplyRelationships.status, "pending"),
+          eq(supplyRelationships.initiatedBy, relationship.initiatedBy),
+        ),
+      )
+      .returning({ id: supplyRelationships.id });
+
+    return answered.length > 0;
+  }
+
   async listSuppliersOf(retailerId: string): Promise<SupplierEntry[]> {
     const rows = await db
       .select({
@@ -130,6 +180,22 @@ export class PostgresSupplyRelationshipRepository
       .from(supplyRelationships)
       .innerJoin(sellers, eq(sellers.id, supplyRelationships.supplierId))
       .where(eq(supplyRelationships.retailerId, retailerId))
+      .orderBy(asc(sellers.name), asc(sellers.id));
+
+    return rows;
+  }
+
+  async listRetailersOf(supplierId: string): Promise<RetailerEntry[]> {
+    const rows = await db
+      .select({
+        relationshipId: supplyRelationships.id,
+        status: supplyRelationships.status,
+        initiatedBy: supplyRelationships.initiatedBy,
+        retailer: STORE_COLUMNS,
+      })
+      .from(supplyRelationships)
+      .innerJoin(sellers, eq(sellers.id, supplyRelationships.retailerId))
+      .where(eq(supplyRelationships.supplierId, supplierId))
       .orderBy(asc(sellers.name), asc(sellers.id));
 
     return rows;

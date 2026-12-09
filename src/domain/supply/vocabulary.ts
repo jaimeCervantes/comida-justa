@@ -26,3 +26,21 @@ export const SUPPLY_SIDES = [
 ] as const;
 
 export type SupplySide = (typeof SUPPLY_SIDES)[number];
+
+/**
+ * Lo que puede contestar el otro lado: los dos estados a los que se sale de `pending`.
+ *
+ * No es una lista nueva sino un trozo de `SUPPLY_RELATIONSHIP_STATUSES`; si un estado cambia de
+ * nombre, `satisfies` lo hace un error de `pnpm typecheck` aquí.
+ */
+export const SUPPLY_ANSWERS = [
+  "accepted",
+  "rejected",
+] as const satisfies readonly SupplyRelationshipStatus[];
+
+export type SupplyAnswer = (typeof SUPPLY_ANSWERS)[number];
+
+/** Del formulario llega texto: solo estos dos valores son una respuesta. */
+export function isSupplyAnswer(value: string): value is SupplyAnswer {
+  return (SUPPLY_ANSWERS as readonly string[]).includes(value);
+}

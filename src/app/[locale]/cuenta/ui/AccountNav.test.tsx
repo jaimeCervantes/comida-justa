@@ -30,6 +30,7 @@ describe("AccountNav", () => {
     ["orders", es.nav.myOrders],
     ["schedule", es.nav.schedule],
     ["suppliers", es.nav.suppliers],
+    ["retailers", es.nav.retailers],
     /* «Mis hábitos» era la única entrada que no podía marcarse: `/habitos` no montaba el menú, así
        que se llegaba desde la cuenta y se salía de ella sin saberlo. */
     ["habits", es.nav.myHabits],
@@ -49,7 +50,7 @@ describe("AccountNav", () => {
     ).toHaveLength(1);
   });
 
-  it("sin tienda, no ofrece agenda ni proveedores", () => {
+  it("sin tienda, no ofrece agenda, ni proveedores, ni puntos de venta", () => {
     renderWithIntl(
       <AccountNav active="account" username={null} hasStore={false} />,
     );
@@ -60,9 +61,12 @@ describe("AccountNav", () => {
     expect(
       screen.queryByRole("link", { name: es.nav.suppliers }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: es.nav.retailers }),
+    ).not.toBeInTheDocument();
   });
 
-  it("con tienda, ofrece agenda y proveedores", () => {
+  it("con tienda, ofrece agenda, proveedores y puntos de venta", () => {
     renderWithIntl(
       <AccountNav active="account" username={null} hasStore={true} />,
     );
@@ -73,6 +77,9 @@ describe("AccountNav", () => {
     expect(
       screen.getByRole("link", { name: es.nav.suppliers }),
     ).toHaveAttribute("href", "/cuenta/proveedores");
+    expect(
+      screen.getByRole("link", { name: es.nav.retailers }),
+    ).toHaveAttribute("href", "/cuenta/puntos-de-venta");
   });
 
   it("sin dirección personal reclamada, no ofrece Mis publicaciones", () => {

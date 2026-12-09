@@ -23,6 +23,7 @@ export const ROUTES_WITHOUT_INVITE: readonly string[] = [
   "/cuenta/agenda",
   "/cuenta/inventario",
   "/cuenta/proveedores",
+  "/cuenta/puntos-de-venta",
   "/admin/catalogo",
   "/admin/productos",
   "/admin/moderacion",

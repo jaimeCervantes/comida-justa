@@ -1,10 +1,13 @@
 import type {
   NamedSupplyStore,
+  RetailerEntry,
   SupplierEntry,
+  SupplyAnswerWrite,
   SupplyPair,
   SupplyRelationshipRepository,
   SupplyRequestWrite,
 } from "~/domain/supply/ports";
+import type { SupplyRelationship } from "~/domain/supply/supplyAnswer";
 import type {
   ExistingSupplyRelationship,
   SupplyStore,
@@ -27,16 +30,18 @@ export interface StoredSupplyRelationship {
 
 /**
  * La tabla y las tiendas en memoria, con las mismas reglas que la base hace cumplir por su cuenta:
- * una relación por par y reabrir solo lo que sigue rechazado.
+ * una relación por par, reabrir solo lo que sigue rechazado y contestar solo lo que sigue pendiente
+ * y empezado por el mismo lado.
  *
- * `raceWith` simula que otra solicitud entre las mismas tiendas se escribe justo antes que la de la
- * prueba, entre su lectura y su escritura.
+ * `loseNextWriteTo` simula que otra escritura sobre las mismas tiendas llega justo antes que la de
+ * la prueba, entre su lectura y su escritura.
  */
 export class InMemorySupplyRelationships
   implements SupplyRelationshipRepository
 {
   readonly relationships: StoredSupplyRelationship[];
   private raceWith: StoredSupplyRelationship | null = null;
+  private raceDeletes: string | null = null;
 
   constructor(
     private readonly stores: NamedSupplyStore[],
@@ -48,6 +53,11 @@ export class InMemorySupplyRelationships
   /** La próxima escritura encuentra esta relación ya guardada. */
   loseNextWriteTo(relationship: StoredSupplyRelationship): void {
     this.raceWith = relationship;
+  }
+
+  /** La próxima escritura ya no encuentra esta relación: una de sus tiendas se borró. */
+  deleteBeforeNextWrite(relationshipId: string): void {
+    this.raceDeletes = relationshipId;
   }
 
   async findStoreOwnedBy(userId: string): Promise<SupplyStore | null> {
@@ -109,6 +119,45 @@ export class InMemorySupplyRelationships
     return true;
   }
 
+  async findRelationshipById(
+    relationshipId: string,
+  ): Promise<SupplyRelationship | null> {
+    const row = this.relationships.find(
+      (candidate) => candidate.id === relationshipId,
+    );
+
+    return row
+      ? {
+          id: row.id,
+          supplierId: row.supplierId,
+          retailerId: row.retailerId,
+          status: row.status,
+          initiatedBy: row.initiatedBy,
+        }
+      : null;
+  }
+
+  async answerRequest(
+    relationship: Pick<SupplyRelationship, "id" | "initiatedBy">,
+    answer: SupplyAnswerWrite,
+  ): Promise<boolean> {
+    this.applyRace();
+
+    const row = this.relationships.find(
+      (candidate) =>
+        candidate.id === relationship.id &&
+        candidate.status === "pending" &&
+        candidate.initiatedBy === relationship.initiatedBy,
+    );
+
+    if (!row) return false;
+
+    row.status = answer.status;
+    row.decidedBy = answer.decidedBy;
+
+    return true;
+  }
+
   async listSuppliersOf(retailerId: string): Promise<SupplierEntry[]> {
     return this.relationships
       .filter((row) => row.retailerId === retailerId)
@@ -119,6 +168,27 @@ export class InMemorySupplyRelationships
 
         return supplier
           ? [{ relationshipId: row.id, supplier, status: row.status }]
+          : [];
+      });
+  }
+
+  async listRetailersOf(supplierId: string): Promise<RetailerEntry[]> {
+    return this.relationships
+      .filter((row) => row.supplierId === supplierId)
+      .flatMap((row) => {
+        const retailer = this.stores.find(
+          (store) => store.id === row.retailerId,
+        );
+
+        return retailer
+          ? [
+              {
+                relationshipId: row.id,
+                retailer,
+                status: row.status,
+                initiatedBy: row.initiatedBy,
+              },
+            ]
           : [];
       });
   }
@@ -136,6 +206,14 @@ export class InMemorySupplyRelationships
   }
 
   private applyRace(): void {
+    if (this.raceDeletes) {
+      const index = this.relationships.findIndex(
+        (row) => row.id === this.raceDeletes,
+      );
+      if (index >= 0) this.relationships.splice(index, 1);
+      this.raceDeletes = null;
+    }
+
     if (!this.raceWith) return;
 
     const winner = this.raceWith;

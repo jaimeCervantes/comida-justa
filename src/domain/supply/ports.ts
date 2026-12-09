@@ -1,5 +1,10 @@
+import type { SupplyRelationship } from "./supplyAnswer";
 import type { ExistingSupplyRelationship, SupplyStore } from "./supplyRequest";
-import type { SupplyRelationshipStatus, SupplySide } from "./vocabulary";
+import type {
+  SupplyAnswer,
+  SupplyRelationshipStatus,
+  SupplySide,
+} from "./vocabulary";
 
 /** Una tienda con nombre, para enseñarla en una lista. */
 export interface NamedSupplyStore extends SupplyStore {
@@ -13,6 +18,14 @@ export interface SupplierEntry {
   status: SupplyRelationshipStatus;
 }
 
+/** Un punto de venta de una tienda, con el estado de su relación y qué lado la empezó. */
+export interface RetailerEntry {
+  relationshipId: string;
+  retailer: NamedSupplyStore;
+  status: SupplyRelationshipStatus;
+  initiatedBy: SupplySide;
+}
+
 export interface SupplyPair {
   supplierId: string;
   retailerId: string;
@@ -23,6 +36,13 @@ export interface SupplyRequestWrite extends SupplyPair {
   initiatedBy: SupplySide;
   /** La cuenta dueña del lado que la manda. */
   requestedBy: string;
+}
+
+/** Lo que se escribe al contestar una solicitud. */
+export interface SupplyAnswerWrite {
+  status: SupplyAnswer;
+  /** La cuenta dueña del lado que contesta. */
+  decidedBy: string;
 }
 
 export interface SupplyRelationshipRepository {
@@ -42,6 +62,19 @@ export interface SupplyRelationshipRepository {
     relationshipId: string,
     request: SupplyRequestWrite,
   ): Promise<boolean>;
+  /** `null` también cuando el id ni siquiera tiene forma de id. */
+  findRelationshipById(
+    relationshipId: string,
+  ): Promise<SupplyRelationship | null>;
+  /**
+   * `false` si la solicitud ya no es la que se leyó —se contestó, o se volvió a mandar desde el
+   * otro lado— cuando se fue a escribir la respuesta.
+   */
+  answerRequest(
+    relationship: Pick<SupplyRelationship, "id" | "initiatedBy">,
+    answer: SupplyAnswerWrite,
+  ): Promise<boolean>;
   listSuppliersOf(retailerId: string): Promise<SupplierEntry[]>;
+  listRetailersOf(supplierId: string): Promise<RetailerEntry[]>;
   listStores(): Promise<NamedSupplyStore[]>;
 }

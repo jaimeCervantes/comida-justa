@@ -981,6 +981,7 @@
     "report": "Report",
     "schedule": "My schedule",
     "suppliers": "My suppliers",
+    "retailers": "My retailers",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "signOutShort": "Sign out"
@@ -2324,6 +2325,26 @@
     "suppliersEmpty": "You have not asked any store for supply yet.",
     "statusPending": "waiting for an answer",
     "statusAccepted": "supplies you",
-    "statusRejected": "did not accept"
+    "statusRejected": "did not accept",
+    "retailersHeading": "Retailers",
+    "retailersMetaDescription": "The stores you supply and the ones asking you to.",
+    "retailersIntro": "The stores that sell what you supply. When one asks you to supply it, you decide here.",
+    "retailersNeedsStore": "To supply other stores you first need to open your own.",
+    "requestsHeading": "Requests",
+    "requestsEmpty": "You have no requests to answer.",
+    "requestAsksYou": "asks you to supply it",
+    "answerAccept": "Accept",
+    "answerReject": "Decline",
+    "answerAcceptLabel": "Accept supplying {store}",
+    "answerRejectLabel": "Decline supplying {store}",
+    "answeredAccepted": "You accepted. It now appears among the stores you supply.",
+    "answeredRejected": "You declined. That store can ask you again.",
+    "answerRejectionNoStore": "you need a store to answer requests.",
+    "answerRejectionNotFound": "that request no longer exists.",
+    "answerRejectionOwnRequest": "you do not answer a request you sent.",
+    "answerRejectionAlreadyAnswered": "that request was already answered.",
+    "answerRejectionUnknownAnswer": "that answer does not exist.",
+    "retailersListHeading": "Stores you supply",
+    "retailersEmpty": "You do not supply any store yet."
   }
 }
