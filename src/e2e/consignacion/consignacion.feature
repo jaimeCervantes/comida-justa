@@ -96,19 +96,69 @@ Feature: Entregas en consignación entre tiendas
   # Slice 2 — El proveedor acepta o no
   # ---------------------------------------------------------------------------------------------
 
-  @slice-2 @future
+  @slice-2
   Scenario: El proveedor acepta surtir a una tienda
     Given "Hazlo Sano" le pidió surtido a "KAFIM"
     When el dueño de "KAFIM" la acepta desde sus puntos de venta
     Then "KAFIM" ve a "Hazlo Sano" entre las tiendas que surte
+    And ya no la ve entre las solicitudes por contestar
+    And la relación queda así:
+      | campo        | valor                    |
+      | supplier_id  | KAFIM                    |
+      | retailer_id  | Hazlo Sano               |
+      | status       | accepted                 |
+      | initiated_by | retailer                 |
+      | requested_by | la dueña de "Hazlo Sano" |
+      | decided_by   | el dueño de "KAFIM"      |
     And en los proveedores de "Hazlo Sano", "KAFIM" dice "te surte"
-    But la dueña de "Hazlo Sano" no puede aceptar su propia solicitud
 
-  @slice-2 @future
+  @slice-2
   Scenario: El proveedor no acepta
     Given "Hazlo Sano" le pidió surtido a "KAFIM"
     When el dueño de "KAFIM" no la acepta
-    Then en los proveedores de "Hazlo Sano", "KAFIM" dice "no aceptó"
+    Then "KAFIM" no ve a "Hazlo Sano" ni entre las solicitudes ni entre las tiendas que surte
+    And la relación queda en "rejected", decidida por el dueño de "KAFIM"
+    And en los proveedores de "Hazlo Sano", "KAFIM" dice "no aceptó"
+
+  @slice-2
+  Scenario: Quien pidió no contesta su propia solicitud
+    Given "Hazlo Sano" le pidió surtido a "KAFIM"
+    When la dueña de "Hazlo Sano" abre sus puntos de venta
+    Then no tiene solicitudes por contestar
+    But en sus proveedores, "KAFIM" sigue "esperando respuesta", sin nada que aceptar
+
+  @slice-2
+  Scenario: Sin tienda no hay qué surtir
+    Given una cuenta sin tienda
+    When abre sus puntos de venta
+    Then se le dice que primero abra una tienda
+    But no ve solicitudes ni tiendas que surta
+
+  # @component: lo cubren las pruebas de `AnswerSupplyUseCase`. Un envío forzado no pasa por la
+  # pantalla —la lista solo trae las solicitudes que esa cuenta puede contestar—, así que el
+  # navegador no prueba nada que el caso de uso no pruebe mejor. La regla se escribe ya para los dos
+  # lados: en el slice 3 el proveedor ofrece y contesta la tienda.
+  @slice-2 @component
+  Scenario Outline: Quién puede contestar una solicitud
+    Given entre "KAFIM" (proveedor) y "Hazlo Sano" (punto de venta) la relación está "<relación>"
+    When <quien> responde "<respuesta>"
+    Then <resultado>
+
+    Examples: aceptados
+      | quien                    | relación                          | respuesta  | resultado                     |
+      | el dueño de "KAFIM"      | pendiente, la pidió "Hazlo Sano"  | aceptar    | "KAFIM" surte a "Hazlo Sano"  |
+      | el dueño de "KAFIM"      | pendiente, la pidió "Hazlo Sano"  | no aceptar | queda no aceptada             |
+      | la dueña de "Hazlo Sano" | pendiente, la ofreció "KAFIM"     | aceptar    | "KAFIM" surte a "Hazlo Sano"  |
+
+    Examples: rechazados — nada se escribe
+      | quien                        | relación                         | respuesta  | resultado                                          | razón                                        |
+      | la dueña de "Hazlo Sano"     | pendiente, la pidió "Hazlo Sano" | aceptar    | se rechaza: no contestas tu propia solicitud       | contesta el lado que no la empezó            |
+      | el dueño de "KAFIM"          | aceptada                         | no aceptar | se rechaza: esa solicitud ya se contestó           | terminar una relación es otra rebanada       |
+      | el dueño de "KAFIM"          | no aceptada                      | aceptar    | se rechaza: esa solicitud ya se contestó           | la tienda la vuelve a pedir si quiere        |
+      | el dueño de "Café de Altura" | pendiente, la pidió "Hazlo Sano" | aceptar    | se rechaza: esa solicitud ya no existe             | no es suya, y no se delata que existe        |
+      | el dueño de "KAFIM"          | una solicitud borrada            | aceptar    | se rechaza: esa solicitud ya no existe             | la lista pudo quedar vieja                   |
+      | una cuenta sin tienda        | pendiente, la pidió "Hazlo Sano" | aceptar    | se rechaza: necesitas una tienda                   | no hay de parte de quién contestar           |
+      | el dueño de "KAFIM"          | pendiente, la pidió "Hazlo Sano" | quizá      | se rechaza: esa respuesta no existe                | solo llega con un envío forzado              |
 
   # ---------------------------------------------------------------------------------------------
   # Slice 3 — El proveedor ofrece surtir a una tienda con la que ya habló

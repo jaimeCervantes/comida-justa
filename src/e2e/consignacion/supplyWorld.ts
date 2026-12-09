@@ -1,3 +1,4 @@
+import type { Page, PlaywrightWorkerOptions } from "@playwright/test";
 import { sql } from "drizzle-orm";
 import type { SupplyRelationshipStatus } from "~/domain/supply/vocabulary";
 import { db } from "~/infra/dataAccess/db/connection";
@@ -9,6 +10,7 @@ import {
   type TestAccount,
   testAccount,
 } from "../testUtils/seedTestAccount";
+import { deleteSession, simulateLogin } from "../testUtils/simulateLogin";
 import { testStore } from "../testUtils/testSlug";
 
 export interface WorldStore {
@@ -29,7 +31,7 @@ export interface SupplyRelationshipRow {
 }
 
 /**
- * Las tiendas y cuentas de un escenario de consignación, sembradas y borradas juntas.
+ * Las tiendas, cuentas y sesiones de un escenario de consignación, sembradas y borradas juntas.
  *
  * Ninguna es real: los escenarios dicen «Hazlo Sano» y «KAFIM», pero aquí se llaman
  * «E2E Hazlo Sano …» y cuelgan de cuentas `@example.com`. La de verdad tiene 432 productos y una
@@ -39,6 +41,28 @@ export interface SupplyRelationshipRow {
  */
 export class SupplyWorld {
   private readonly stores: WorldStore[] = [];
+  private readonly sessionTokens: string[] = [];
+
+  /**
+   * Entra como el dueño de `store`, o con la cuenta de la suite —que no tiene tienda— si no se da
+   * ninguna. Quien estuviera dentro sale: es la misma cookie.
+   */
+  async signIn(
+    page: Page,
+    browserName: PlaywrightWorkerOptions["browserName"],
+    store?: WorldStore,
+  ): Promise<void> {
+    if (store && !store.owner) {
+      throw new Error(
+        `«${store.name}» no tiene dueño: nadie puede entrar por ella.`,
+      );
+    }
+
+    const session = await simulateLogin(page, browserName, {
+      email: store?.owner?.email,
+    });
+    this.sessionTokens.push(session.sessionToken);
+  }
 
   /** Una tienda con dueño, o sin él si `owned` es `false`. */
   async store(
@@ -81,6 +105,29 @@ export class SupplyWorld {
     `);
   }
 
+  /** El id de la relación entre las dos, para hablarle directo al repositorio. */
+  async relationshipId(
+    supplier: WorldStore,
+    retailer: WorldStore,
+  ): Promise<string> {
+    const result = await db.execute(sql`
+      SELECT sr.id
+      FROM supply_relationships sr
+      JOIN sellers s ON s.id = sr.supplier_id
+      JOIN sellers r ON r.id = sr.retailer_id
+      WHERE s.slug = ${supplier.handle} AND r.slug = ${retailer.handle}
+    `);
+    const row = result.rows[0] as { id: string } | undefined;
+
+    if (!row) {
+      throw new Error(
+        `No hay relación entre «${supplier.name}» y «${retailer.name}».`,
+      );
+    }
+
+    return row.id;
+  }
+
   async readRelationship(
     supplier: WorldStore,
     retailer: WorldStore,
@@ -99,6 +146,9 @@ export class SupplyWorld {
   }
 
   async clear(): Promise<void> {
+    for (const token of this.sessionTokens.splice(0)) {
+      await deleteSession(token);
+    }
     for (const store of this.stores.splice(0)) {
       await deleteTestSellerByHandle(store.handle);
       if (store.owner) await deleteTestAccount(store.owner);

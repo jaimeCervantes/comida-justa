@@ -47,11 +47,13 @@ export class SuppliersPage {
     });
   }
 
+  /** El renglón de ese proveedor, con su estado y lo que se pueda hacer con él. */
+  rowOf(storeName: string): Locator {
+    return this.page.getByTestId("supplier-row").filter({ hasText: storeName });
+  }
+
   /** El estado que dice el renglón de ese proveedor. */
   statusOf(storeName: string): Locator {
-    return this.page
-      .getByTestId("supplier-row")
-      .filter({ hasText: storeName })
-      .getByTestId("supplier-status");
+    return this.rowOf(storeName).getByTestId("supplier-status");
   }
 }

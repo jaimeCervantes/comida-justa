@@ -1,10 +1,6 @@
 import { expect, test } from "@playwright/test";
 import es from "~/i18n/messages/es.json";
-import {
-  type DbSession,
-  deleteSession,
-  simulateLogin,
-} from "../testUtils/simulateLogin";
+import { RetailersPage } from "./RetailersPage";
 import { SuppliersPage } from "./SuppliersPage";
 import {
   type SupplyRelationshipRow,
@@ -27,6 +23,19 @@ function pendingRequest(
   };
 }
 
+/** La misma fila, ya contestada por el dueño del proveedor. */
+function answeredRequest(
+  supplier: WorldStore,
+  retailer: WorldStore,
+  status: "accepted" | "rejected",
+): SupplyRelationshipRow {
+  return {
+    ...pendingRequest(supplier, retailer),
+    status,
+    decidedBy: supplier.owner?.id ?? null,
+  };
+}
+
 /**
  * Los escenarios `@slice-1` de `consignacion.feature`: la tienda le pide a otra que la surta.
  *
@@ -35,23 +44,18 @@ function pendingRequest(
  */
 test.describe("Le pido a otra tienda que me surta", () => {
   const world = new SupplyWorld();
-  let session: DbSession | null = null;
 
   test.afterEach(async () => {
-    if (session) await deleteSession(session.sessionToken);
-    session = null;
     await world.clear();
   });
 
   /** «Hazlo Sano», con su dueña ya dentro de su cuenta. */
   async function signInAsHazloSano(
     page: import("@playwright/test").Page,
-    browserName: Parameters<typeof simulateLogin>[1],
+    browserName: import("@playwright/test").PlaywrightWorkerOptions["browserName"],
   ): Promise<WorldStore> {
     const hazloSano = await world.store("Hazlo Sano", { owned: true });
-    session = await simulateLogin(page, browserName, {
-      email: hazloSano.owner?.email,
-    });
+    await world.signIn(page, browserName, hazloSano);
 
     return hazloSano;
   }
@@ -122,12 +126,131 @@ test.describe("Le pido a otra tienda que me surta", () => {
 
   test("Sin tienda no hay a quién surtirle", async ({ page, browserName }) => {
     // La cuenta de la suite no tiene tienda: es el caso tal cual, sin sembrar nada.
-    session = await simulateLogin(page, browserName);
+    await world.signIn(page, browserName);
     const suppliers = new SuppliersPage(page);
 
     await suppliers.open();
 
     await expect(suppliers.needsStore).toHaveText(es.supply.needsStore);
     await expect(suppliers.requestSection).toHaveCount(0);
+  });
+});
+
+/**
+ * Los escenarios `@slice-2`: el proveedor acepta o no. Cada uno entra con dos cuentas, una tras
+ * otra: el dueño de «KAFIM» contesta, y la dueña de «Hazlo Sano» ve la respuesta en sus proveedores.
+ *
+ * El `Scenario Outline` de quién puede contestar lo cubren las pruebas de `AnswerSupplyUseCase`
+ * (`@component`).
+ */
+test.describe("El proveedor acepta o no", () => {
+  const world = new SupplyWorld();
+
+  test.afterEach(async () => {
+    await world.clear();
+  });
+
+  /** «Hazlo Sano» le pidió surtido a «KAFIM», y nadie ha contestado. */
+  async function hazloSanoAskedKafim(): Promise<{
+    hazloSano: WorldStore;
+    kafim: WorldStore;
+  }> {
+    const hazloSano = await world.store("Hazlo Sano", { owned: true });
+    const kafim = await world.store("KAFIM", { owned: true });
+    await world.relationship(kafim, hazloSano, "pending");
+
+    return { hazloSano, kafim };
+  }
+
+  test("El proveedor acepta surtir a una tienda", async ({
+    page,
+    browserName,
+  }) => {
+    const { hazloSano, kafim } = await hazloSanoAskedKafim();
+    const retailers = new RetailersPage(page);
+
+    await world.signIn(page, browserName, kafim);
+    await retailers.open();
+    await retailers.answer(hazloSano.name, "accepted");
+
+    // Sin recargar: la acción revalida, y el renglón se muda de lista en la misma pantalla.
+    await expect(retailers.requestFrom(hazloSano.name)).toHaveCount(0);
+    await expect(retailers.suppliedStore(hazloSano.name)).toBeVisible();
+
+    await retailers.open();
+    await expect(retailers.suppliedStore(hazloSano.name)).toBeVisible();
+    await expect(retailers.requestFrom(hazloSano.name)).toHaveCount(0);
+    expect(await world.readRelationship(kafim, hazloSano)).toEqual(
+      answeredRequest(kafim, hazloSano, "accepted"),
+    );
+
+    await world.signIn(page, browserName, hazloSano);
+    const suppliers = new SuppliersPage(page);
+    await suppliers.open();
+    await expect(suppliers.statusOf(kafim.name)).toHaveText(
+      es.supply.statusAccepted,
+    );
+  });
+
+  test("El proveedor no acepta", async ({ page, browserName }) => {
+    const { hazloSano, kafim } = await hazloSanoAskedKafim();
+    const retailers = new RetailersPage(page);
+
+    await world.signIn(page, browserName, kafim);
+    await retailers.open();
+    await retailers.answer(hazloSano.name, "rejected");
+    await expect(retailers.requestFrom(hazloSano.name)).toHaveCount(0);
+
+    await retailers.open();
+    await expect(retailers.requestFrom(hazloSano.name)).toHaveCount(0);
+    await expect(retailers.suppliedStore(hazloSano.name)).toHaveCount(0);
+    expect(await world.readRelationship(kafim, hazloSano)).toEqual(
+      answeredRequest(kafim, hazloSano, "rejected"),
+    );
+
+    await world.signIn(page, browserName, hazloSano);
+    const suppliers = new SuppliersPage(page);
+    await suppliers.open();
+    await expect(suppliers.statusOf(kafim.name)).toHaveText(
+      es.supply.statusRejected,
+    );
+  });
+
+  test("Quien pidió no contesta su propia solicitud", async ({
+    page,
+    browserName,
+  }) => {
+    const { hazloSano, kafim } = await hazloSanoAskedKafim();
+
+    await world.signIn(page, browserName, hazloSano);
+    const retailers = new RetailersPage(page);
+    await retailers.open();
+
+    await expect(retailers.noRequests).toHaveText(es.supply.requestsEmpty);
+
+    const suppliers = new SuppliersPage(page);
+    await suppliers.open();
+    await expect(suppliers.statusOf(kafim.name)).toHaveText(
+      es.supply.statusPending,
+    );
+    await expect(suppliers.rowOf(kafim.name).getByRole("button")).toHaveCount(
+      0,
+    );
+    expect(await world.readRelationship(kafim, hazloSano)).toEqual(
+      pendingRequest(kafim, hazloSano),
+    );
+  });
+
+  test("Sin tienda no hay qué surtir", async ({ page, browserName }) => {
+    // La cuenta de la suite no tiene tienda: es el caso tal cual, sin sembrar nada.
+    await world.signIn(page, browserName);
+    const retailers = new RetailersPage(page);
+
+    await retailers.open();
+
+    await expect(retailers.needsStore).toHaveText(
+      es.supply.retailersNeedsStore,
+    );
+    await expect(retailers.sections).toHaveCount(0);
   });
 });

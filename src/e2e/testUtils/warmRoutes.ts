@@ -41,6 +41,9 @@ const RUTAS = [
      de servidor es su propia unidad de compilación. Sin sesión redirige a identificarse, y con eso
      el segmento ya se compiló. */
   "/cuenta/proveedores",
+  /* Sus puntos de venta (slice 2): la otra mitad, donde se contesta. Ruta y acción nuevas, por lo
+     mismo. */
+  "/cuenta/puntos-de-venta",
 
   /* Las tres del carrito y los pedidos. Entraron aquí por el mismo camino que `/cuenta`: la
      corrida siguiente a estrenarlas dio **siete fallos** repartidos por tres archivos, todos
