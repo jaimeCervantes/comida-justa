@@ -220,7 +220,10 @@
     "weekday3": "Wednesday",
     "weekday4": "Thursday",
     "weekday5": "Friday",
-    "weekday6": "Saturday"
+    "weekday6": "Saturday",
+    "errorHeading": "Something went wrong loading this part of your account",
+    "errorBody": "It was not something you did. Try again in a moment.",
+    "errorRetry": "Try again"
   },
   "admin": {
     "addCategoryHeading": "Add category",
@@ -977,6 +980,7 @@
     "publish": "Publish",
     "report": "Report",
     "schedule": "My schedule",
+    "suppliers": "My suppliers",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "signOutShort": "Sign out"
@@ -2296,5 +2300,30 @@
       "producer": "🧑‍🌾 Made by the seller",
       "local": "📍 Local"
     }
+  },
+  "supply": {
+    "suppliersHeading": "Suppliers",
+    "suppliersMetaDescription": "The stores that supply what you sell.",
+    "suppliersIntro": "The stores that supply what you sell. Ask one to supply you and it decides whether to accept.",
+    "needsStore": "To have suppliers you first need to open a store.",
+    "requestHeading": "Ask for supply",
+    "requestStoreLabel": "Store",
+    "requestStorePlaceholder": "Choose a store",
+    "requestSubmit": "Ask for supply",
+    "requestNoCandidates": "For now there is no other store you can ask for supply.",
+    "requestSent": "You asked for supply. You will see their answer here.",
+    "successLabel": "Done:",
+    "errorLabel": "Could not send it:",
+    "rejectionNoStore": "you need a store to ask for supply.",
+    "rejectionStoreNotFound": "that store no longer exists.",
+    "rejectionOwnStore": "a store cannot supply itself.",
+    "rejectionNoOwner": "that store has no one to answer you.",
+    "rejectionAlreadyPending": "there is already a request between the two of you.",
+    "rejectionAlreadySupplying": "that store already supplies you.",
+    "suppliersListHeading": "Your suppliers",
+    "suppliersEmpty": "You have not asked any store for supply yet.",
+    "statusPending": "waiting for an answer",
+    "statusAccepted": "supplies you",
+    "statusRejected": "did not accept"
   }
 }

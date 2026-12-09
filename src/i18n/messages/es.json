@@ -220,7 +220,10 @@
     "weekday3": "Miércoles",
     "weekday4": "Jueves",
     "weekday5": "Viernes",
-    "weekday6": "Sábado"
+    "weekday6": "Sábado",
+    "errorHeading": "Algo falló al cargar esta parte de tu cuenta",
+    "errorBody": "No fue por algo que hicieras. Inténtalo de nuevo en un momento.",
+    "errorRetry": "Intentar de nuevo"
   },
   "admin": {
     "addCategoryHeading": "Agregar categoría",
@@ -977,6 +980,7 @@
     "publish": "Publicar",
     "report": "Reporte",
     "schedule": "Mi agenda",
+    "suppliers": "Mis proveedores",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
     "signOutShort": "Salir"
@@ -2296,5 +2300,30 @@
       "producer": "🧑‍🌾 Lo hace quien lo vende",
       "local": "📍 Local"
     }
+  },
+  "supply": {
+    "suppliersHeading": "Proveedores",
+    "suppliersMetaDescription": "Las tiendas que te surten lo que vendes.",
+    "suppliersIntro": "Las tiendas que te surten lo que vendes. Pídele surtido a una y ella decide si acepta.",
+    "needsStore": "Para tener proveedores primero hace falta abrir una tienda.",
+    "requestHeading": "Pedir surtido",
+    "requestStoreLabel": "Tienda",
+    "requestStorePlaceholder": "Elige una tienda",
+    "requestSubmit": "Pedir surtido",
+    "requestNoCandidates": "Por ahora no hay otra tienda a la que le puedas pedir surtido.",
+    "requestSent": "Le pediste surtido. Aquí verás cuando conteste.",
+    "successLabel": "Listo:",
+    "errorLabel": "No se pudo:",
+    "rejectionNoStore": "necesitas una tienda para pedir surtido.",
+    "rejectionStoreNotFound": "esa tienda ya no existe.",
+    "rejectionOwnStore": "una tienda no se surte sola.",
+    "rejectionNoOwner": "esa tienda no tiene quién te conteste.",
+    "rejectionAlreadyPending": "ya hay una solicitud entre las dos.",
+    "rejectionAlreadySupplying": "esa tienda ya te surte.",
+    "suppliersListHeading": "Tus proveedores",
+    "suppliersEmpty": "Todavía no le has pedido surtido a ninguna tienda.",
+    "statusPending": "esperando respuesta",
+    "statusAccepted": "te surte",
+    "statusRejected": "no aceptó"
   }
 }

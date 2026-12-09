@@ -51,6 +51,10 @@ export const pathnames = {
     es: "/cuenta/inventario",
     en: "/account/inventory",
   },
+  "/cuenta/proveedores": {
+    es: "/cuenta/proveedores",
+    en: "/account/suppliers",
+  },
   "/carrito": { es: "/carrito", en: "/cart" },
   "/citas": { es: "/citas", en: "/appointments" },
   "/pedidos": { es: "/pedidos", en: "/orders" },

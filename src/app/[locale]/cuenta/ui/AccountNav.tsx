@@ -70,6 +70,7 @@ export type AccountSectionKey =
   | "orders"
   | "inventory"
   | "schedule"
+  | "suppliers"
   | "habits";
 
 function NavItem({
@@ -152,9 +153,9 @@ export default function AccountNav({
           {t("appointments")}
         </NavItem>
 
-        {/* Las dos de tienda van juntas y bajo la misma condición: sin tienda, ni hay catálogo que
-            contar ni agenda que llenar. Enseñarlas llevaría a dos pantallas que sólo saben decir
-            «primero abre una tienda». */}
+        {/* Las de tienda van juntas y bajo la misma condición: sin tienda, ni hay catálogo que
+            contar, ni agenda que llenar, ni a quién surtirle. Enseñarlas llevaría a pantallas que
+            sólo saben decir «primero abre una tienda». */}
         {hasStore ? (
           <>
             <NavItem href="/cuenta/inventario" active={active === "inventory"}>
@@ -163,6 +164,10 @@ export default function AccountNav({
 
             <NavItem href="/cuenta/agenda" active={active === "schedule"}>
               {t("schedule")}
+            </NavItem>
+
+            <NavItem href="/cuenta/proveedores" active={active === "suppliers"}>
+              {t("suppliers")}
             </NavItem>
           </>
         ) : null}
