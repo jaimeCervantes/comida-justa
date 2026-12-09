@@ -234,6 +234,8 @@ nuevo en `/cuenta/proveedores`.
 pidió, y solo una solicitud pendiente. La tienda que pidió no puede aceptarse sola. La regla de
 contestar se escribe para los dos lados desde ahora, porque el slice 3 la usa al revés.
 
+**Hecho el 2026-12-09** (ver la bitácora). En inglés la ruta es `/account/retailers`.
+
 ### Slice 3 — El proveedor ofrece surtir a una tienda con la que ya habló
 
 **Alcance.** En `/cuenta/puntos-de-venta`, «Ofrecer surtido»: el proveedor elige una tienda y le

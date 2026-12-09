@@ -140,3 +140,137 @@ de `/cuenta` tienen por fin a dónde caer cuando la base falla.
    (`feat/proveedor-de-productos`) para que `main` conozca la revisión aplicada.
 3. **Pendiente del usuario:** decidir si la nota de estudio de `ConfirmOrderButton.tsx` se queda
    fuera de esta rama.
+
+## 2026-12-09 — Slice 2: el proveedor acepta o no
+
+### Objetivo
+
+Que la tienda a la que se le pidió surtido vea la solicitud y la conteste. Página nueva
+`/cuenta/puntos-de-venta` (`/account/retailers`): arriba, las solicitudes por contestar con
+«Aceptar» y «No aceptar»; abajo, las tiendas que ya surte. La tienda que pidió ve la respuesta en
+`/cuenta/proveedores` («te surte» o «no aceptó»).
+
+### Decisiones y por qué
+
+- **Una sola regla para contestar, escrita para los dos lados** (`decideSupplyAnswer`): contesta el
+  lado que no empezó la solicitud, y solo mientras está pendiente. El slice 3 la usa al revés (el
+  proveedor ofrece y contesta la tienda) sin tocarla; ya la prueba una fila del `Scenario Outline`.
+- **La lista de solicitudes sale de la misma regla**, como la de candidatas del slice 1: la pantalla
+  no ofrece contestar algo que el servidor vaya a rechazar.
+- **A una tienda ajena no se le dice que la solicitud existe.** Contestar una solicitud entre otras
+  dos tiendas da «esa solicitud ya no existe», igual que un id que no existe.
+- **La respuesta es un trozo del vocabulario de estados** (`SUPPLY_ANSWERS = ["accepted",
+  "rejected"]` con `satisfies`), no una lista nueva. `pending` no es respuesta: así no se deshace lo
+  contestado con un envío forzado.
+- **El `UPDATE` es condicional:** `status = 'pending'` y el mismo `initiated_by` que se leyó. Si
+  pierde, el caso de uso vuelve a leer la fila y dice qué pasó (ya se contestó, ya no existe, o
+  ahora la mandó tu tienda), en vez de contarlo todo como «ya se contestó».
+- **Un solo `useActionState` para toda la lista** y los avisos fuera de ella: al contestar, el
+  renglón se va, y el «listo» tiene que seguir a la vista. Mientras viaja una respuesta, ningún botón
+  responde.
+- **Un formulario por botón, con `<input type="hidden" name="answer">`**, el patrón de `habitos`, en
+  vez de depender del `name` del botón que envía.
+- **Los botones llevan la tienda en su nombre accesible** («Aceptar surtir a Hazlo Sano»): con
+  varias solicitudes, «Aceptar» solo no dice cuál.
+- **Las no aceptadas no salen en los puntos de venta:** no queda nada que hacer con ellas desde ahí;
+  la tienda puede volver a pedir.
+- **Se trabajó en un clon aparte** (`../comida-justa-consignacion`), por la regla de una carpeta por
+  sesión. La rama llegó del clon original sin pasar por GitHub (`git fetch ../comida-justa`).
+
+### Archivos
+
+- **Dominio:** `src/domain/supply/supplyAnswer.ts` (+ prueba), `vocabulary.ts` (`SUPPLY_ANSWERS`),
+  `ports.ts` (`RetailerEntry`, `SupplyAnswerWrite`, tres métodos).
+- **Casos de uso:** `answerSupplyUseCase.ts`, `viewRetailersUseCase.ts` (+ pruebas); el doble en
+  memoria ganó los tres métodos y `deleteBeforeNextWrite`.
+- **Infra:** `PostgresSupplyRelationshipRepository` (`findRelationshipById`, `answerRequest`,
+  `listRetailersOf`).
+- **App:** `src/app/[locale]/cuenta/puntos-de-venta/` (`page.tsx`, `actions.ts` + prueba,
+  `ui/RequestInbox.tsx` + prueba, `ui/RetailerList.tsx` + prueba, `ui/answerMessageKeys.ts`);
+  `AccountNav` («Mis puntos de venta», + prueba); `routing.ts`, `inviteRoutes.ts`, `es.json`/`en.json`.
+- **E2E:** `consignacion.feature` (cuatro escenarios `@slice-2` y un `Scenario Outline`
+  `@component`), `consignacion.spec.ts`, `RetailersPage.ts`, `supplyRepository.spec.ts` (nuevo);
+  `SupplyWorld` ahora maneja las sesiones (varias cuentas por escenario) y da el id de una relación;
+  `SuppliersPage.rowOf`; `warmRoutes.ts`.
+
+### Comandos
+
+```bash
+git clone --branch dev https://github.com/jaimeCervantes/comida-justa.git comida-justa-consignacion
+git fetch ../comida-justa feat/entregas-de-proveedores:feat/entregas-de-proveedores
+pnpm install --frozen-lockfile
+pnpm exec vitest run src/domain/supply src/use_cases/supply "src/app/[locale]/cuenta"
+rm -rf .next && pnpm exec playwright test src/e2e/consignacion; rm -rf .next
+pnpm run test:run && pnpm run typecheck && pnpm run lint
+```
+
+### Validación
+
+- `pnpm run test:run`: **365 archivos, 3 815 pruebas**, todas verdes (39 nuevas en 6 archivos).
+- `pnpm run typecheck` y `pnpm run lint`: limpios.
+- `pnpm exec playwright test src/e2e/consignacion`: **11/11** (3,4 min; calentamiento de 39 rutas en
+  106 s): los 4 escenarios del slice 1, los 4 del slice 2 y las 3 pruebas del repositorio contra
+  Postgres. Al terminar: 0 tiendas `e2e-`, 0 cuentas `pw.%@example.com`, 0 relaciones.
+- Antes de las revisiones ya había pasado 7/7.
+
+### Revisiones (slice large)
+
+**Fallos silenciosos:** nada crítico ni importante. Un menor, arreglado: si el `UPDATE` perdía, todo
+se contaba como «ya se contestó», aunque la fila se hubiera borrado con su tienda o la hubiera
+reabierto el otro lado. Ahora se vuelve a leer y se dice qué pasó (dos pruebas nuevas). Una nota
+heredada, fuera del diff, va a la deuda: `findStoreOwnedBy` supone una tienda por cuenta.
+
+**Cobertura de comportamiento:** nada crítico. Arreglado:
+
+- El e2e comprobaba la lista solo después de recargar, así que quitar la revalidación no rompía
+  nada. Ahora comprueba que el renglón se muda de lista **antes** de recargar.
+- Las condiciones del `UPDATE` no tenían prueba contra Postgres → `supplyRepository.spec.ts`: la
+  segunda respuesta no pisa la primera, no se contesta si cambió el lado, y un id sin forma de uuid
+  no llega a la base. Con esto también queda probada en memoria la guarda de `initiated_by`.
+- La acción no tenía prueba → `actions.test.ts`: sin sesión no contesta, contesta a nombre de la
+  sesión aunque el formulario traiga otra cuenta, y revalida también al rechazar.
+- De los deseables: la pantalla sin tienda (escenario e2e nuevo), la lista vacía de tiendas que surte
+  y los botones deshabilitados mientras viaja la respuesta.
+
+Se dejó: que se escriba `decided_at` no lo comprueba ninguna prueba; lo exige el `CHECK` de la base
+(un `accepted` sin fecha no se guarda) y ningún escenario lo lee todavía.
+
+### Desvíos del roadmap
+
+- **~484 líneas de producción sin comentarios**, más que las ~150 de un slice. Es una página entera
+  con su acción, dos listas, tres consultas y la regla; el slice 3 reutiliza casi todo (el plan lo
+  estima en ~100).
+- **Un escenario más que el plan:** «Sin tienda no hay qué surtir», gemelo del del slice 1.
+
+### Deuda que se deja
+
+- **`findStoreOwnedBy` supone una tienda por cuenta** (`.limit(1)` sin `ORDER BY`; `sellers.user_id`
+  no es único). Con dos tiendas, la página y la acción podrían resolver tiendas distintas. Es un
+  supuesto de todo el repo (`PostgresSellerRepository.findByUserId` hace lo mismo): o se escribe y se
+  refuerza con un `UNIQUE` en el backend, o hace falta su propia rebanada. **Supuesto por confirmar
+  con el usuario.**
+- **Las carreras de pedir surtido (slice 1) siguen probadas solo en memoria**; las de contestar ya
+  tienen prueba contra Postgres. `supplyRepository.spec.ts` es el lugar para añadirlas.
+- Lo del slice 1 sigue igual: `listStores` sin paginar, `UUID_SHAPE` copiado, la carrera con una
+  tienda borrada al pedir, y `main` de `hazlo-sano-bot` sin la revisión `0066`.
+
+### Señal de valor
+
+Que el dueño de KAFIM conteste la solicitud de `Hazlo Sano` el mismo día en que la recibe, sin
+preguntar dónde. Todavía no se tiene: KAFIM no tiene tienda.
+
+### Recap
+
+Una tienda pide surtido en `/cuenta/proveedores`, la otra lo acepta o no en
+`/cuenta/puntos-de-venta`, y la primera ve la respuesta. Contesta siempre el lado que no empezó la
+solicitud; la regla ya sirve al revés para el slice 3. La base asegura que una solicitud no se
+contesta dos veces ni la contesta quien la mandó, y eso tiene prueba contra Postgres.
+
+### Próximos pasos (opciones)
+
+1. **Slice 3:** «Ofrecer surtido» desde los puntos de venta; la tienda acepta en sus proveedores.
+   Reutiliza la solicitud y la respuesta.
+2. **Slice 4:** el inventario dice qué tienda surte cada producto (`posts.supplier_id`): lo primero
+   que KAFIM y `Hazlo Sano` usarían con sus 7 productos.
+3. **Pendiente del usuario:** commitear e integrar `0066` en `hazlo-sano-bot`; que KAFIM abra su
+   tienda; confirmar el supuesto de una tienda por cuenta.
