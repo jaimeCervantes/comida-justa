@@ -274,3 +274,35 @@ contesta dos veces ni la contesta quien la mandó, y eso tiene prueba contra Pos
    que KAFIM y `Hazlo Sano` usarían con sus 7 productos.
 3. **Pendiente del usuario:** commitear e integrar `0066` en `hazlo-sano-bot`; que KAFIM abra su
    tienda; confirmar el supuesto de una tienda por cuenta.
+
+## 2026-12-09 — Decisiones del usuario después del slice 2
+
+### Objetivo
+
+Cerrar los pendientes del usuario que dejó la entrada anterior. No cambia código de la web.
+
+### Decisiones y por qué
+
+- **Una tienda por cuenta se queda como está, por ahora.** El usuario eligió lo más sencillo y analizar
+  más adelante si conviene que una cuenta tenga más de una tienda. No se agrega `UNIQUE` en
+  `sellers.user_id` ni se toca `findStoreOwnedBy`. La deuda de la entrada anterior sigue con su
+  nombre, pero ahora es una decisión tomada, no un supuesto sin confirmar.
+- **La migración `0066` ya está en `main` de `hazlo-sano-bot`:** commit `2d5d1d1`, *feat(db): add
+  supply relationships between stores and post supplier*, empujado por fast-forward
+  (`ed008d5..2d5d1d1`). Antes se validó sin tocar la base: `ruff check`, `ruff format --check`,
+  `alembic heads` → `0066_2026_12_08 (head)` y `alembic upgrade 0065_2026_10_21:0066_2026_12_08
+  --sql`. Después, `alembic current` contra la base compartida → `0066_2026_12_08 (head)`: `main` y
+  la base coinciden. Esto resuelve la deuda «`main` de `hazlo-sano-bot` no conoce la revisión».
+- **La tienda de KAFIM la abre el usuario.**
+
+### Recap
+
+Los slices 1 y 2 están hechos en `feat/entregas-de-proveedores`, sin push. El esquema que usan ya
+está integrado en el backend. Falta que KAFIM tenga tienda para usarlo con datos reales.
+
+### Próximos pasos (opciones)
+
+1. **Slice 3, «Ofrecer surtido»:** el proveedor ofrece y la tienda acepta. Reutiliza la regla de
+   contestar y la página de puntos de venta.
+2. **Slice 4:** el inventario dice qué tienda surte cada producto.
+3. **Pendiente del usuario:** abrir la tienda de KAFIM. Integrar a `dev` cuando lo pida.
