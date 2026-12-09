@@ -37,6 +37,10 @@ const RUTAS = [
      tienda. El síntoma era el de siempre: un `click` esperando 90 s un formulario que aún no
      existía, y verde al reintentarlo solo. */
   "/cuenta",
+  /* Los proveedores de la tienda (consignación, slice 1). Ruta nueva con un formulario, y una acción
+     de servidor es su propia unidad de compilación. Sin sesión redirige a identificarse, y con eso
+     el segmento ya se compiló. */
+  "/cuenta/proveedores",
 
   /* Las tres del carrito y los pedidos. Entraron aquí por el mismo camino que `/cuenta`: la
      corrida siguiente a estrenarlas dio **siete fallos** repartidos por tres archivos, todos
